@@ -17,7 +17,7 @@ mongooseConnect()
 app.use('/users', userRouter);
 
 app.use(notFound);
-app.use(globalErrorHandler); 
+app.use(globalErrorHandler);
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`)
