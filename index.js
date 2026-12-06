@@ -2,6 +2,7 @@ import express from 'express'
 import dotenv from 'dotenv'
 import { mongooseConnect } from './DB/mongoose.js'
 import dns from 'dns'
+import productRouter from "./routes/productRoutes.js";
 import { notFound, globalErrorHandler } from './middleware/errorHandler.js';
 import userRouter from './routes/userRoutes.js'
 
@@ -15,7 +16,7 @@ app.use(express.json())
 mongooseConnect()
 
 app.use('/users', userRouter);
-
+app.use("/products", productRouter);
 app.use(notFound);
 app.use(globalErrorHandler);
 

@@ -14,7 +14,7 @@ export const uploadToCloudinary = (buffer, folder = "lamsa/products") => {
                 resolve({
                     url: result.secure_url,
                     publicId: result.public_id,
-                });
+                }); 
             }
         );
         Readable.from(buffer).pipe(stream);
