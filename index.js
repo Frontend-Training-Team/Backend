@@ -17,7 +17,7 @@ app.use(express.json());
 mongooseConnect();
 
 app.use("/users", userRouter);
-app.use("/cart", cartRouter);
+app.use("/carts", cartRouter);
 app.use("/wishlist", wishlistRouter);
 
 app.use(notFound);

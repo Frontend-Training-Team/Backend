@@ -1,27 +1,49 @@
-const validateRequest = (schemas = {}) => {
-  return (req, res, next) => {
-    const sources = ["body", "params", "query"];
+import { CreateAppError } from "./errorHandler.js";
 
-    for (const source of sources) {
-      const schema = schemas[source];
-      if (!schema) continue;
+// Validates a single request part against a Joi schema and forwards 400 errors.
+const validatePart = (schema, data, next) => {
+  if (!schema) return { valid: true };
 
-      const { error, value } = schema.validate(req[source], {
-        abortEarly: false,
-        stripUnknown: true,
-      });
+  // Collect all errors, reject unknown keys, and coerce types.
+  const { error, value } = schema.validate(data, {
+    abortEarly: false,
+    allowUnknown: false,
+    convert: true,
+  });
 
-      if (error) {
-        error.statusCode = 400;
-        error.isJoi = true;
-        return next(error);
-      }
+  if (error) {
+    const message = error.details
+      .map((detail) => detail.message.replace(/"/g, ""))
+      .join(", ");
+    next(new CreateAppError(message, 400));
+    return { valid: false };
+  }
 
-      req[source] = value;
-    }
-
-    next();
-  };
+  return { valid: true, value };
 };
 
-export default validateRequest;
+// Express middleware factory that validates and sanitizes params, query, and body.
+export const validateRequest = ({ body, params, query } = {}) => {
+  return (req, res, next) => {
+    if (params) {
+      const resParams = validatePart(params, req.params, next);
+      if (!resParams.valid) return;
+      req.params = resParams.value;
+    }
+
+    if (query) {
+      const resQuery = validatePart(query, req.query, next);
+      if (!resQuery.valid) return;
+      // Mutate req.query in place to preserve Express's getter/setter.
+      Object.assign(req.query, resQuery.value);
+    }
+
+    if (body) {
+      const resBody = validatePart(body, req.body, next);
+      if (!resBody.valid) return;
+      req.body = resBody.value;
+    }
+
+    return next();
+  };
+};

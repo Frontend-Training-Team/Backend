@@ -16,19 +16,12 @@ export const applyCoupon = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("User identifier is required", 401));
   }
 
-  const rawCode = req.body?.code || req.body?.couponCode;
-  if (!rawCode || typeof rawCode !== "string") {
-    return next(new CreateAppError("Coupon code is required", 400));
-  }
-
-  const code = rawCode.trim().toUpperCase();
+  const code = req.body.code.trim().toUpperCase();
   const couponData = COUPONS[code];
 
-  if (!couponData) {
-    return next(new CreateAppError("Invalid or unsupported coupon code", 400));
-  }
-
-  const cart = await CartModel.findOne({ user: userId });
+  const cart = await CartModel.findOne({ user: userId }).populate(
+    "items.product"
+  );
   if (!cart) {
     return next(new CreateAppError("Cart not found", 404));
   }
@@ -44,21 +37,25 @@ export const applyCoupon = asyncHandler(async (req, res, next) => {
   };
 
   await cart.save();
+  await cart.populate("items.product");
 
   const cartData = cart.toObject({ virtuals: true });
+  const subtotal = Number(cartData.subtotal ?? 0);
+  const discountAmount = Number(cartData.discountAmount ?? 0);
+  const total = Number(cartData.total ?? Math.max(subtotal - discountAmount, 0));
 
-  res.status(200).json({
+  const message =
+    couponData.discountType === "percentage"
+      ? `Coupon applied - you save ${couponData.discountValue}%`
+      : `Coupon applied - you save ${couponData.discountValue}`;
+
+  return res.status(200).json({
     success: true,
-    message: "Coupon applied successfully",
-    data: {
-      cart: cartData,
-      summary: {
-        subtotal: cartData.subtotal,
-        discountAmount: cartData.discountAmount,
-        total: cartData.total,
-        itemCount: cartData.itemCount,
-      },
-    },
+    message,
+    subtotal,
+    discountAmount,
+    total,
+    coupon: code,
   });
 });
 
@@ -81,21 +78,19 @@ export const removeCoupon = asyncHandler(async (req, res, next) => {
     { user: userId },
     { $unset: { coupon: "" } },
     { new: true, runValidators: true }
-  );
+  ).populate("items.product");
 
   const cartData = updatedCart.toObject({ virtuals: true });
+  const subtotal = Number(cartData.subtotal ?? 0);
+  const discountAmount = Number(cartData.discountAmount ?? 0);
+  const total = Number(cartData.total ?? subtotal);
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     message: "Coupon removed successfully",
-    data: {
-      cart: cartData,
-      summary: {
-        subtotal: cartData.subtotal,
-        discountAmount: cartData.discountAmount,
-        total: cartData.total,
-        itemCount: cartData.itemCount,
-      },
-    },
+    subtotal,
+    discountAmount,
+    total,
+    coupon: null,
   });
 });

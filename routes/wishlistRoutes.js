@@ -5,7 +5,7 @@ import {
   getMyWishlist,
   clearWishlist,
 } from "../controllers/wishlistController.js";
-import validateRequest from "../middleware/validationMiddleware.js";
+import { validateRequest } from "../middleware/validationMiddleware.js";
 import { wishlistProductParamsSchema } from "../validation/couponWishlistValidation.js";
 
 const router = Router();
