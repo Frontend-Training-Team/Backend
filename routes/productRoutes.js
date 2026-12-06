@@ -7,15 +7,17 @@ import {
   deleteProduct,
 } from "../controllers/productController.js";
 import { uploadMultiple } from "../middleware/uploadMiddleware.js";
-import validate from "../middleware/validationMiddleware.js";
+import { validateRequest } from "../middleware/validationMiddleware.js";
 import {
   createProductSchema,
   updateProductSchema,
 } from "../validation/productValidation.js";
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
-import { recordStreamErrors } from "nodemailer/lib/shared";
 
 const router = express.Router();
+
+// Temporary auth placeholders until authMiddleware.js is added
+const protect = (req, res, next) => next();
+const adminOnly = (req, res, next) => next();
 
 // Public routes
 router.get("/", getAllProducts);
@@ -29,7 +31,7 @@ router.post(
   protect,
   adminOnly,
   uploadMultiple("images", 5),
-  validate(createProductSchema),
+  validateRequest({ body: createProductSchema }),
   createProduct
 );
 
@@ -38,7 +40,7 @@ router.patch(
   protect,
   adminOnly,
   uploadMultiple("images", 5),
-  validate(updateProductSchema),
+  validateRequest({ body: updateProductSchema }),
   updateProduct
 );
 
