@@ -1,19 +1,66 @@
-import { Router } from 'express';
-import { registerSchema, loginSchema } from '../validation/authValidation.js';
-import validate from '../middleware/validationMiddleware.js';
+import { Router } from "express";
+import { registerSchema, loginSchema } from "../validation/authValidation.js";
+import {
+    addUserSchema,
+    updateUserSchema,
+    idParamSchema,
+} from "../validation/userValidation.js";
+import { validateRequest } from "../middleware/validationMiddleware.js";
+
+import {
+    getAllUsers,
+    addUser,
+    getUserById,
+    updateUser,
+    deleteUser,
+} from "../controllers/userController.js";
 
 const router = Router();
 
+router.post(
+    "/register",
+    validateRequest({ body: registerSchema }),
+    async (req, res) => {
+        res.json({ message: "User registered successfully!" });
+    }
+);
 
-router.post('/register', validate(registerSchema), async (req, res) => {
+router.post(
+    "/login",
+    validateRequest({ body: loginSchema }),
+    async (req, res) => {
+        res.json({ message: "User logged in successfully!" });
+    }
+);
 
-  res.json({ message: "User registered successfully!" });
-});
+// TASK #15
+router.get("/all", getAllUsers);
 
+router.post(
+    "/add",
+    validateRequest({ body: addUserSchema }),
+    addUser
+);
 
-router.post('/login', validate(loginSchema), async (req, res) => {
+router.get(
+    "/:id",
+    validateRequest({ params: idParamSchema }),
+    getUserById
+);
 
-  res.json({ message: "User logged in successfully!" });
-});
+router.patch(
+    "/:id",
+    validateRequest({
+        params: idParamSchema,
+        body: updateUserSchema,
+    }),
+    updateUser
+);
+
+router.delete(
+    "/:id",
+    validateRequest({ params: idParamSchema }),
+    deleteUser
+);
 
 export default router;
