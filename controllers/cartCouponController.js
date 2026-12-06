@@ -1,4 +1,4 @@
-import { cartModel } from "../models/cartModel.js";
+import { CartModel } from "../models/cartModel.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
 
@@ -10,13 +10,10 @@ const COUPONS = {
   OFF50: { discountType: "fixed", discountValue: 50 },
 };
 
-const getUserId = (req) =>
-  req.user?._id || req.user?.id || req.body?.userId || req.params?.userId;
-
 export const applyCoupon = asyncHandler(async (req, res, next) => {
-  const userId = getUserId(req);
+  const userId = req.user?._id;
   if (!userId) {
-    return next(new CreateAppError("User identifier is required", 400));
+    return next(new CreateAppError("User identifier is required", 401));
   }
 
   const rawCode = req.body?.code || req.body?.couponCode;
@@ -31,7 +28,7 @@ export const applyCoupon = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("Invalid or unsupported coupon code", 400));
   }
 
-  const cart = await cartModel.findOne({ user: userId });
+  const cart = await CartModel.findOne({ user: userId });
   if (!cart) {
     return next(new CreateAppError("Cart not found", 404));
   }
@@ -66,24 +63,27 @@ export const applyCoupon = asyncHandler(async (req, res, next) => {
 });
 
 export const removeCoupon = asyncHandler(async (req, res, next) => {
-  const userId = getUserId(req);
+  const userId = req.user?._id;
   if (!userId) {
-    return next(new CreateAppError("User identifier is required", 400));
+    return next(new CreateAppError("User identifier is required", 401));
   }
 
-  const cart = await cartModel.findOne({ user: userId });
-  if (!cart) {
+  const existingCart = await CartModel.findOne({ user: userId });
+  if (!existingCart) {
     return next(new CreateAppError("Cart not found", 404));
   }
 
-  if (!cart.coupon || !cart.coupon.code) {
+  if (!existingCart.coupon || !existingCart.coupon.code) {
     return next(new CreateAppError("No coupon applied to this cart", 400));
   }
 
-  cart.coupon = undefined;
-  await cart.save();
+  const updatedCart = await CartModel.findOneAndUpdate(
+    { user: userId },
+    { $unset: { coupon: "" } },
+    { new: true, runValidators: true }
+  );
 
-  const cartData = cart.toObject({ virtuals: true });
+  const cartData = updatedCart.toObject({ virtuals: true });
 
   res.status(200).json({
     success: true,

@@ -5,26 +5,25 @@ import {
   getMyWishlist,
   clearWishlist,
 } from "../controllers/wishlistController.js";
-import { wishlistProductSchema } from "../validation/couponWishlistValidation.js";
-import { CreateAppError } from "../middleware/errorHandler.js";
+import validateRequest from "../middleware/validationMiddleware.js";
+import { wishlistProductParamsSchema } from "../validation/couponWishlistValidation.js";
 
 const router = Router();
 
-const validateProductIdParam = (req, res, next) => {
-  const { error } = wishlistProductSchema.validate(
-    { productId: req.params.productId },
-    { abortEarly: false }
-  );
-  if (error) {
-    const message = error.details.map((d) => d.message).join(", ");
-    return next(new CreateAppError(message, 400));
-  }
-  next();
-};
+router.post(
+  "/add/:productId",
+  validateRequest({ params: wishlistProductParamsSchema }),
+  addToWishlist
+);
 
-router.post("/add/:productId", validateProductIdParam, addToWishlist);
-router.delete("/remove/:productId", validateProductIdParam, removeFromWishlist);
+router.delete(
+  "/remove/:productId",
+  validateRequest({ params: wishlistProductParamsSchema }),
+  removeFromWishlist
+);
+
 router.get("/my", getMyWishlist);
+
 router.delete("/clear", clearWishlist);
 
 export default router;
