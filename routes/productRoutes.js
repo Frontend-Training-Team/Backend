@@ -16,7 +16,10 @@ import {
 const router = express.Router();
 
 // Temporary auth placeholders until authMiddleware.js is added
-const protect = (req, res, next) => next();
+const protect = (req, res, next) => {
+  req.user = { _id: "65f1a2b3c4d5e6f7a8b9c0d1", role: "admin" };
+  next();
+}; 
 const adminOnly = (req, res, next) => next();
 
 // Public routes

@@ -4,16 +4,33 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
 import { uploadProductImages, deleteProductImages } from "../utils/cloudinaryHelper.js";
 
-const normalizeTags = (tags) => {
-  if (!tags) return [];
-  if (Array.isArray(tags)) {
-    return tags.map((t) => String(t).trim()).filter(Boolean);
+const parseStringList = (input) => {
+  if (!input) return [];
+  if (Array.isArray(input)) {
+    return input.flatMap((item) => parseStringList(item));
   }
-  return String(tags)
+
+  const trimmed = String(input).trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item).trim()).filter(Boolean);
+      }
+    } catch {
+      // Fallback to comma-separated parsing if not valid JSON
+    }
+  }
+
+  return trimmed
     .split(",")
-    .map((t) => t.trim())
+    .map((item) => item.trim())
     .filter(Boolean);
 };
+
+const normalizeTags = (tags) => parseStringList(tags);
 
 // @desc    Create a new product and upload images to Cloudinary
 // @route   POST /products
@@ -64,9 +81,7 @@ export const getAllProducts = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc    Get single product by ID
-// @route   GET /products/:id
-// @access  Public
+
 export const getProductById = asyncHandler(async (req, res, next) => {
   const { id } = req.params;
 
@@ -86,9 +101,6 @@ export const getProductById = asyncHandler(async (req, res, next) => {
   });
 });
 
-// @desc    Update product details and/or images (deletes replaced/removed images from Cloudinary)
-// @route   PATCH /products/:id
-// @access  Private/Admin
 export const updateProduct = asyncHandler(async (req, res, next) => {
   const { id } = req.params;
 
@@ -102,21 +114,18 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("Product not found", 404));
   }
 
-  const files = Array.isArray(req.files) ? req.files : [];
-  const shouldReplaceAll =
-    req.body.replaceImages === true || req.body.replaceImages === "true";
+  const { replaceImages, removeImageIds, ...restBody } = req.body;
 
-  let idsToRemove = [];
-  if (req.body.removeImageIds) {
-    idsToRemove = Array.isArray(req.body.removeImageIds)
-      ? req.body.removeImageIds
-      : String(req.body.removeImageIds)
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
+  const effectivePrice = restBody.price !== undefined ? restBody.price : product.price;
+  if (restBody.discountPrice !== undefined && restBody.discountPrice > effectivePrice) {
+    return next(new CreateAppError("Discount price cannot exceed product price", 400));
   }
 
-  let updatedImages = [...product.images];
+  const files = Array.isArray(req.files) ? req.files : [];
+  const shouldReplaceAll = replaceImages === true || replaceImages === "true";
+  const idsToRemove = removeImageIds !== undefined ? parseStringList(removeImageIds) : [];
+
+  let updatedImages = [...(product.images || [])];
   let imagesToDeleteFromCloud = [];
   let newlyUploadedImages = [];
 
@@ -124,7 +133,7 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     newlyUploadedImages = await uploadProductImages(files);
 
     if (shouldReplaceAll) {
-      imagesToDeleteFromCloud = [...product.images];
+      imagesToDeleteFromCloud = [...(product.images || [])];
       updatedImages = newlyUploadedImages;
     } else {
       updatedImages = [...updatedImages, ...newlyUploadedImages];
@@ -147,8 +156,6 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     await deleteProductImages(newlyUploadedImages);
     return next(new CreateAppError("Product must have between 1 and 5 images", 400));
   }
-
-  const { replaceImages, removeImageIds, ...restBody } = req.body;
 
   Object.assign(product, restBody);
   if (req.body.tags !== undefined) {
@@ -173,10 +180,6 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     data: product,
   });
 });
-
-// @desc    Delete product and its images from Cloudinary
-// @route   DELETE /products/:id
-// @access  Private/Admin
 export const deleteProduct = asyncHandler(async (req, res, next) => {
   const { id } = req.params;
 
@@ -193,7 +196,14 @@ export const deleteProduct = asyncHandler(async (req, res, next) => {
   const imagesToDelete = [...(product.images || [])];
 
   await product.deleteOne();
-  await deleteProductImages(imagesToDelete);
+
+  if (imagesToDelete.length > 0) {
+    try {
+      await deleteProductImages(imagesToDelete);
+    } catch (cloudErr) {
+      console.error("Failed to delete product images from Cloudinary:", cloudErr);
+    }
+  }
 
   res.status(200).json({
     success: true,
