@@ -12,7 +12,7 @@ export const searchProducts = asyncHandler(async (req, res) => {
   const filters = buildProductFilters(value);
   const { sort, skip, limit } = buildProductQueryOptions(value);
 
-  const productsQuery = value.sort === '-sold'
+  const productsQuery = value.sort === 'popular'
     ? ProductModel.aggregate([
       { $match: filters },
       {
@@ -45,11 +45,9 @@ export const searchProducts = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    results: products.length,
-    data: products,
-    totalResults,
+    products,
+    totalProducts: totalResults,
     totalPages: Math.ceil(totalResults / limit),
     currentPage: value.page,
   });
 });
-

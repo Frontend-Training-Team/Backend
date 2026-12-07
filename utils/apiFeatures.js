@@ -1,40 +1,47 @@
+function textMatch(value) {
+  return {
+    $regex: value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    $options: 'i',
+  };
+}
+
 export function buildProductFilters(query) {
   const filters = { isActive: true };
 
-  if (query.keyword) {
-    const keyword = query.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = { $regex: keyword, $options: 'i' };
-
-    filters.$or = [{ name: match }, { description: match }];
+  if (query.search) {
+    const match = textMatch(query.search);
+    filters.$or = [{ name: match }, { description: match }, { brand: match }];
   }
 
-  if (query.category) {
-    filters.category = query.category;
+  for (const field of ['category', 'subcategory', 'brand']) {
+    if (query[field]) filters[field] = textMatch(query[field]);
   }
 
-  const minPrice = query['price[gte]'];
-  const maxPrice = query['price[lte]'];
+  if (query.tags) {
+    const tags = query.tags.split(',').map(tag => tag.trim()).filter(Boolean);
+    if (tags.length) filters.tags = { $in: tags };
+  }
 
+  const { minPrice, maxPrice } = query;
   if (minPrice !== undefined || maxPrice !== undefined) {
     filters.price = {};
     if (minPrice !== undefined) filters.price.$gte = minPrice;
     if (maxPrice !== undefined) filters.price.$lte = maxPrice;
   }
 
-  const minRating = query['ratingsAverage[gte]'];
-  if (minRating !== undefined) {
-    filters.averageRating = { $gte: minRating };
-  }
-
-  if (query.inStock !== undefined) {
-    filters.stock = query.inStock ? { $gt: 0 } : 0;
-  }
-
   return filters;
 }
-export function buildProductQueryOptions({ sort = '-createdAt', page, limit }) {
+
+const sortFields = {
+  price_asc: 'price',
+  price_desc: '-price',
+  rating: '-averageRating',
+  oldest: 'createdAt',
+};
+
+export function buildProductQueryOptions({ sort, page, limit }) {
   return {
-    sort: `${sort} _id`,
+    sort: `${sortFields[sort] ?? '-createdAt'} _id`,
     skip: (page - 1) * limit,
     limit,
   };
