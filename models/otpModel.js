@@ -14,6 +14,11 @@ const otpSchema = new mongoose.Schema(
         "Please provide a valid email address",
       ],
     },
+    purpose: {
+      type: String,
+      enum: ["register", "password-reset"],
+      required: true,
+    },
     otp: {
       type: String,
       required: [true, "OTP is required"],
