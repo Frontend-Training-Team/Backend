@@ -6,47 +6,49 @@ import {
   updateProduct,
   deleteProduct,
 } from "../controllers/productController.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { uploadMultiple } from "../middleware/uploadMiddleware.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import {
   createProductSchema,
   updateProductSchema,
+  productIdParamSchema,
 } from "../validation/productValidation.js";
 
 const router = express.Router();
 
-// Temporary auth placeholders until authMiddleware.js is added
-const protect = (req, res, next) => {
-  req.user = { _id: "65f1a2b3c4d5e6f7a8b9c0d1", role: "admin" };
-  next();
-}; 
-const adminOnly = (req, res, next) => next();
-
-// Public routes
 router.get("/", getAllProducts);
 
-// Static routes (like /search from TASK #17) should be placed above /:id
-router.get("/:id", getProductById);
+router.get(
+  "/:id",
+  validateRequest({ params: productIdParamSchema }),
+  getProductById
+);
 
-// Protected Admin routes
 router.post(
   "/",
   protect,
   adminOnly,
-  uploadMultiple("images", 5),
+  uploadMultiple("images", 4),
   validateRequest({ body: createProductSchema }),
   createProduct
 );
 
 router.patch(
-  "/:id",
+  "/update/:id",
   protect,
   adminOnly,
-  uploadMultiple("images", 5),
-  validateRequest({ body: updateProductSchema }),
+  uploadMultiple("images", 4),
+  validateRequest({ params: productIdParamSchema, body: updateProductSchema }),
   updateProduct
 );
 
-router.delete("/:id", protect, adminOnly, deleteProduct);
+router.delete(
+  "/:id",
+  protect,
+  adminOnly,
+  validateRequest({ params: productIdParamSchema }),
+  deleteProduct
+);
 
 export default router;
