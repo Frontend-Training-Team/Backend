@@ -39,7 +39,7 @@ const sortFields = {
   oldest: 'createdAt',
 };
 
-export function buildProductQueryOptions({ sort, page, limit }) {
+export function buildProductQueryOptions({ sort, page = 1, limit = 10 } = {}) {
   return {
     sort: `${sortFields[sort] ?? '-createdAt'} _id`,
     skip: (page - 1) * limit,

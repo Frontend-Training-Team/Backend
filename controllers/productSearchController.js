@@ -1,5 +1,5 @@
 import ProductModel from '../models/productModel.js';
-import { OrderModel } from '../models/orderModel.js';
+import OrderModel from '../models/orderModel.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import {
   buildProductFilters,
