@@ -5,12 +5,10 @@ const addUserSchema = Joi.object({
     email: Joi.string().email().required(),
     password: Joi.string().min(8).required(),
     phone: Joi.string().allow(""),
-    role: Joi.string().valid("admin", "customer"),
 });
 
 const updateUserSchema = Joi.object({
     username: Joi.string().min(3).max(30),
-    email: Joi.string().email(),
     phone: Joi.string().allow(""),
     avatar: Joi.string().uri(),
 }).min(1);

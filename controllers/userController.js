@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import { UserModel } from "../models/userModel.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -18,13 +17,30 @@ export const getAllUsers = asyncHandler(async (req, res) => {
 
     res.status(200).json({
         success: true,
+        count: users.length,
         users: users.map(safeUserData),
     });
 });
 
 // POST /users/add
 export const addUser = asyncHandler(async (req, res) => {
-    const user = new UserModel(req.body);
+    const { username, email, password, phone } = req.body;
+
+    const existingUser = await UserModel.findOne({
+        email: email.toLowerCase().trim(),
+    });
+
+    if (existingUser) {
+        throw new CreateAppError("Email already exists", 409);
+    }
+
+    const user = new UserModel({
+        username,
+        email,
+        password,
+        phone,
+    });
+
     await user.save();
 
     res.status(201).json({
@@ -37,10 +53,6 @@ export const addUser = asyncHandler(async (req, res) => {
 // GET /users/:id
 export const getUserById = asyncHandler(async (req, res) => {
     const { id } = req.params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-        throw new CreateAppError("Invalid user ID", 400);
-    }
 
     const user = await UserModel.findById(id).select("-password");
 
@@ -58,10 +70,6 @@ export const getUserById = asyncHandler(async (req, res) => {
 export const updateUser = asyncHandler(async (req, res) => {
     const { id } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-        throw new CreateAppError("Invalid user ID", 400);
-    }
-
     const user = await UserModel.findById(id);
 
     if (!user) {
@@ -69,24 +77,18 @@ export const updateUser = asyncHandler(async (req, res) => {
     }
 
     const isAdmin = req.user.role === "admin";
-    const isOwner = req.user.id === id;
+    const isOwner = req.user._id.toString() === id;
 
     if (!isAdmin && !isOwner) {
         throw new CreateAppError("You are not authorized to update this account", 403);
     }
 
-    if (req.body.email) {
-        const existingUser = await UserModel.findOne({
-            email: req.body.email.toLowerCase().trim(),
-            _id: { $ne: id },
-        });
+    const { username, phone, avatar } = req.body;
 
-        if (existingUser) {
-            throw new CreateAppError("Email already exists", 409);
-        }
-    }
+    if (username !== undefined) user.username = username;
+    if (phone !== undefined) user.phone = phone;
+    if (avatar !== undefined) user.avatar = avatar;
 
-    user.set(req.body);
     await user.save();
 
     res.status(200).json({
@@ -99,10 +101,6 @@ export const updateUser = asyncHandler(async (req, res) => {
 // DELETE /users/:id
 export const deleteUser = asyncHandler(async (req, res) => {
     const { id } = req.params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-        throw new CreateAppError("Invalid user ID", 400);
-    }
 
     const user = await UserModel.findByIdAndDelete(id);
 
