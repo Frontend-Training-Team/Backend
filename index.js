@@ -4,6 +4,7 @@ import { mongooseConnect } from './DB/mongoose.js'
 import dns from 'dns'
 import { notFound, globalErrorHandler } from './middleware/errorHandler.js';
 import userRouter from './routes/userRoutes.js'
+import authRouter from './routes/authRoutes.js'
 
 dns.setServers(["8.8.8.8", "8.8.4.4"])
 dotenv.config()
@@ -14,6 +15,7 @@ const app = express()
 app.use(express.json())
 mongooseConnect()
 
+app.use('/auth', authRouter);
 app.use('/users', userRouter);
 
 app.use(notFound);
