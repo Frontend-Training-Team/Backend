@@ -76,7 +76,7 @@ export const removeCoupon = asyncHandler(async (req, res, next) => {
 
   const updatedCart = await CartModel.findOneAndUpdate(
     { user: userId },
-    { $unset: { coupon: "" } },
+    { $unset: { coupon: 1 } },
     { new: true, runValidators: true }
   ).populate("items.product");
 
