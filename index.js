@@ -3,7 +3,7 @@ import dotenv from 'dotenv'
 import cookieParser from 'cookie-parser'
 import { mongooseConnect } from './DB/mongoose.js'
 import dns from 'dns'
-import { notFound, globalErrorHandler } from './middleware/errorHandler.js';
+import { notFound, globalErrorHandler } from './middleware/errorHandler.js'
 import userRouter from './routes/userRoutes.js'
 import authRouter from './routes/authRoutes.js'
 import productRouter from './routes/productRoutes.js'
