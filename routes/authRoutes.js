@@ -4,10 +4,10 @@ import { getMe, adminTest } from "../controllers/authCheckController.js";
 
 const router = Router();
 
-// GET /auth/me 
+// Admin test route
 router.get("/me", protect, getMe);
 
-// GET /auth/admin-test 
+// Change user role (Admin)
 router.get("/admin-test", protect, adminOnly, adminTest);
 
 export default router;
