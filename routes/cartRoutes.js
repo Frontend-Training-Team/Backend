@@ -9,7 +9,7 @@ const router = Router();
 // POST /carts/coupon 
 router.post("/coupon", protect, validateRequest({ body: applyCouponBodySchema }), applyCoupon);
 
-// DELETE /wishlists/clear 
+// DELETE /carts/coupon 
 router.delete("/coupon", protect, removeCoupon);
 
 export default router;
