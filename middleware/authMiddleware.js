@@ -34,7 +34,7 @@ export const protect = asyncHandler(async (req, res, next) => {
   const user = await UserModel.findById(decoded.id).select("-password");
   if (!user) {
     return next(
-      new CreateAppError("User not found", 404),
+      new CreateAppError("User no longer exists", 401),
     );
   }
 
