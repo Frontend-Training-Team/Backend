@@ -207,3 +207,4 @@ orderSchema.pre("save", function () {
 const OrderModel = mongoose.model("Order", orderSchema);
 
 export { OrderModel };
+export default OrderModel;
