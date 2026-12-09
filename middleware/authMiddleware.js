@@ -20,7 +20,7 @@ export const protect = asyncHandler(async (req, res, next) => {
 
   // check the secret key
   if (!process.env.JWT_SECRET) {
-    return next(new CreateAppError("secret key is not configured", 500));
+    return next(new CreateAppError("Internal Server Error.", 500));
   }
 
   // decoded the token and verify
@@ -34,7 +34,7 @@ export const protect = asyncHandler(async (req, res, next) => {
   const user = await UserModel.findById(decoded.id).select("-password");
   if (!user) {
     return next(
-      new CreateAppError("User not found", 401),
+      new CreateAppError("User not found", 404),
     );
   }
 
