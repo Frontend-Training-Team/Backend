@@ -23,7 +23,7 @@ export const createProductSchema = Joi.object({
   description: Joi.string().trim().min(20).required(),
   price: Joi.number().min(0).required(),
   discountPrice: Joi.number().min(0).max(Joi.ref("price")).default(0),
-  stock: Joi.number().integer().min(0).default(0),
+  stock: Joi.number().integer().min(0).required(),
   sku: Joi.string().trim().optional().allow("", null),
   category: Joi.string().trim().lowercase().required(),
   subcategory: Joi.string().trim().lowercase().optional().allow("", null),
@@ -38,7 +38,11 @@ export const updateProductSchema = Joi.object({
   shortDescription: Joi.string().trim().min(10).max(500),
   description: Joi.string().trim().min(20),
   price: Joi.number().min(0),
-  discountPrice: Joi.number().min(0).max(Joi.ref("price")).optional().allow(null),
+  discountPrice: Joi.number()
+    .min(0)
+    .when("price", { is: Joi.exist(), then: Joi.number().max(Joi.ref("price")) })
+    .optional()
+    .allow(null),
   stock: Joi.number().integer().min(0),
   sku: Joi.string().trim().allow("", null),
   category: Joi.string().trim().lowercase(),

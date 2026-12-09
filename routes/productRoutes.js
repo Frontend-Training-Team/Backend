@@ -14,9 +14,22 @@ import {
   updateProductSchema,
   productIdParamSchema,
 } from "../validation/productValidation.js";
+import { searchProducts } from '../controllers/productSearchController.js';
+import { productSearchValidationSchema } from '../validation/productSearchValidation.js';
 
 const router = express.Router();
 
+router.get(
+  '/search',
+  (req, _res, next) => {
+    // Express 5 reparses the query on each read unless we keep this request's copy.
+    Object.defineProperty(req, 'query', { value: req.query, configurable: true });
+    next();
+  },
+  validateRequest({ query: productSearchValidationSchema }),
+  searchProducts
+);
+// 2. Collection & single product routes
 router.get("/", getAllProducts);
 
 router.get(
@@ -38,8 +51,9 @@ router.patch(
   "/update/:id",
   protect,
   adminOnly,
+  validateRequest({ params: productIdParamSchema }),
   uploadMultiple("images", 4),
-  validateRequest({ params: productIdParamSchema, body: updateProductSchema }),
+  validateRequest({ body: updateProductSchema }),
   updateProduct
 );
 
@@ -50,5 +64,4 @@ router.delete(
   validateRequest({ params: productIdParamSchema }),
   deleteProduct
 );
-
 export default router;
