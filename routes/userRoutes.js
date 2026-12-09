@@ -2,17 +2,23 @@ import { Router } from "express";
 import { addUserSchema, updateUserSchema, idParamSchema, } from "../validation/userValidation.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { getAllUsers, addUser, getUserById, updateUser, deleteUser, } from "../controllers/userController.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-router.get("/all", getAllUsers);
+// Get /users/all 
+router.get("/all", protect, adminOnly, getAllUsers);
 
-router.post("/add", validateRequest({ body: addUserSchema }), addUser);
+// Post /users/add  
+router.post("/add", protect, adminOnly, validateRequest({ body: addUserSchema }), addUser);
 
-router.get("/:id", validateRequest({ params: idParamSchema }), getUserById);
+// Get /users/:id  
+router.get("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), getUserById);
 
-router.patch("/:id", validateRequest({ params: idParamSchema, body: updateUserSchema, }), updateUser);
+// Patch /users/:id  
+router.patch("/:id", protect, validateRequest({ params: idParamSchema, body: updateUserSchema, }), updateUser);
 
-router.delete("/:id", validateRequest({ params: idParamSchema }), deleteUser);
+// Delete /users/:id 
+router.delete("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), deleteUser);
 
 export default router;
