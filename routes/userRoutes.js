@@ -6,19 +6,19 @@ import { protect, adminOnly } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-// Get all users
+// Get /users/all 
 router.get("/all", protect, adminOnly, getAllUsers);
 
-// add a new user 
+// Post /users/add  
 router.post("/add", protect, adminOnly, validateRequest({ body: addUserSchema }), addUser);
 
-// Return one user 
+// Get /users/:id  
 router.get("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), getUserById);
 
-// Update the user data 
+// Patch /users/:id  
 router.patch("/:id", protect, validateRequest({ params: idParamSchema, body: updateUserSchema, }), updateUser);
 
-//Delete one user
+// Delete /users/:id 
 router.delete("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), deleteUser);
 
 export default router;

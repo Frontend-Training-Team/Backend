@@ -6,16 +6,16 @@ import { protect } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-// Add a product to the wishlist 
+// POST /wishlists/add/:productId
 router.post( "/add/:productId", protect, validateRequest({ params: wishlistProductParamsSchema }), addToWishlist);
 
-// Remove a product from the wishlis
-router.delete( "/remove/:productId", protect, validateRequest({ params: wishlistProductParamsSchema }), removeFromWishlist);
-
-// Get the user's wishlist
+// GET /wishlists/my 
 router.get("/my", protect, getMyWishlist);
 
-// Clear the wishlist 
+// DELETE /wishlists/remove/:productId 
+router.delete( "/remove/:productId", protect, validateRequest({ params: wishlistProductParamsSchema }), removeFromWishlist);
+
+// DELETE /wishlists/clear  
 router.delete("/clear", protect, clearWishlist);
 
 export default router;

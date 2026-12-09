@@ -6,10 +6,10 @@ import { protect } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-// Apply a discount coupon
+// POST /carts/coupon 
 router.post("/coupon", protect, validateRequest({ body: applyCouponBodySchema }), applyCoupon);
 
-// Remove the currently applied coupon 
+// DELETE /wishlists/clear 
 router.delete("/coupon", protect, removeCoupon);
 
 export default router;
