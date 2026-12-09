@@ -1,9 +1,8 @@
 import jwt from "jsonwebtoken";
+import { CreateAppError } from "../middleware/errorHandler.js";
 
 // Cookie name shared with the protect middleware (reads req.cookies.token).
 export const COOKIE_NAME = "token";
-
-const EXPIRES_IN_DAYS = Number(process.env.JWT_EXPIRES_DAYS) || 7;
 
 // Same options must be used when setting and clearing the cookie.
 export const cookieOptions = {
@@ -16,13 +15,13 @@ export const cookieOptions = {
 // Creates a signed JWT with the agreed payload: { id, role }.
 export const generateToken = (user) => {
   if (!process.env.JWT_SECRET) {
-    throw new Error("JWT_SECRET is not configured");
+    throw new CreateAppError("JWT_SECRET is not configured", 500);
   }
 
   return jwt.sign(
     { id: user._id.toString(), role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: `${EXPIRES_IN_DAYS}d` }
+    { expiresIn: process.env.JWT_EXPIRE || "7d" }
   );
 };
 
@@ -30,9 +29,12 @@ export const generateToken = (user) => {
 export const sendTokenCookie = (res, user) => {
   const token = generateToken(user);
 
+  // Cookie lifetime follows the token's own lifetime (works for any JWT_EXPIRE value).
+  const { iat, exp } = jwt.decode(token);
+
   res.cookie(COOKIE_NAME, token, {
     ...cookieOptions,
-    maxAge: EXPIRES_IN_DAYS * 24 * 60 * 60 * 1000,
+    maxAge: (exp - iat) * 1000,
   });
 
   return token;

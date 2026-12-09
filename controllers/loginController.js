@@ -21,6 +21,16 @@ export const login = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("Invalid email or password", 401));
   }
 
+  // Accounts that haven't completed OTP verification can't log in.
+  if (!user.isVerified) {
+    return next(
+      new CreateAppError(
+        "Account is not verified. Please verify your account first.",
+        401
+      )
+    );
+  }
+
   const token = sendTokenCookie(res, user);
 
   const safeUser = user.toObject();
