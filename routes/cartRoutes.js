@@ -2,15 +2,14 @@ import { Router } from "express";
 import { applyCoupon, removeCoupon } from "../controllers/cartCouponController.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { applyCouponBodySchema } from "../validation/couponWishlistValidation.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-router.post(
-  "/coupon",
-  validateRequest({ body: applyCouponBodySchema }),
-  applyCoupon
-);
+// Apply a discount coupon
+router.post("/coupon", protect, validateRequest({ body: applyCouponBodySchema }), applyCoupon);
 
-router.delete("/coupon", removeCoupon);
+// Remove the currently applied coupon 
+router.delete("/coupon", protect, removeCoupon);
 
 export default router;
