@@ -15,6 +15,9 @@ const findProductOrThrow = async (productId) => {
   if (!product) {
     throw new CreateAppError("Product not found", 404);
   }
+  if (product.isActive === false) {
+    throw new CreateAppError("Product not found or unavailable", 404);
+  }
   return product;
 };
 
@@ -46,6 +49,41 @@ export const getMyCart = asyncHandler(async (req, res) => {
   const cart = await CartModel.findOne({ user: userId });
 
   if (cart) {
+    let hasChanges = false;
+    const syncedItems = await Promise.all(
+      cart.items.map(async (item) => {
+        const product = await ProductModel.findById(getItemProductId(item));
+
+        if (!product || product.isActive === false || product.stock === 0) {
+          hasChanges = true;
+          return null;
+        }
+
+        if (item.quantity > product.stock) {
+          item.quantity = product.stock;
+          hasChanges = true;
+        }
+
+        const name = product.name;
+        const image = getProductImage(product);
+        const price = getCurrentPrice(product);
+
+        if (item.name !== name || item.image !== image || item.price !== price) {
+          item.name = name;
+          item.image = image;
+          item.price = price;
+          hasChanges = true;
+        }
+
+        return item;
+      })
+    );
+
+    if (hasChanges) {
+      cart.items = syncedItems.filter(Boolean);
+      await cart.save();
+    }
+
     return sendCartResponse(res, cart);
   }
 
@@ -155,15 +193,11 @@ export const removeCartItem = asyncHandler(async (req, res) => {
 
 export const clearCart = asyncHandler(async (req, res) => {
   const userId = getUserId(req);
-  const cart = await CartModel.findOne({ user: userId });
-
-  if (!cart) {
-    throw new CreateAppError("Cart not found", 404);
-  }
-
-  cart.items = [];
-  cart.set("coupon", undefined);
-  await cart.save();
+  await CartModel.findOneAndUpdate(
+    { user: userId },
+    { $set: { items: [] }, $unset: { coupon: 1 } },
+    { new: true }
+  );
 
   return res.status(200).json({
     success: true,
