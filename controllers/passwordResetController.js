@@ -16,46 +16,42 @@ const verifyResetOtp = asyncHandler(async (req, res) => {
     throw new CreateAppError("User not found", 404);
   }
 
-   // Find OTP record
+  // Find OTP record
   const otpRecord = await OtpModel.findOne({
     email: normalizedEmail,
-    purpose: "password-reset",
   });
 
   if (!otpRecord) {
     throw new CreateAppError("OTP not found or expired", 400);
   }
 
-   // Check OTP expiration
+  // Check OTP expiration
   if (otpRecord.expiresAt <= new Date()) {
     await OtpModel.deleteOne({ _id: otpRecord._id });
 
     throw new CreateAppError("OTP has expired", 400);
   }
 
-   // Compare entered OTP with hashed OTP
+  // Compare entered OTP with hashed OTP
   const isOtpValid = await otpRecord.compareOtp(otp);
 
   if (!isOtpValid) {
     throw new CreateAppError("Invalid OTP", 400);
   }
 
-   // Update user password
+  // Update user password
   user.password = newPassword;
   await user.save();
 
-   // Delete OTP after successful password reset
+  // Delete OTP after successful password reset
   await OtpModel.deleteOne({ _id: otpRecord._id });
 
-   // Send success response
+  // Send success response
   res.status(200).json({
     success: true,
     message: "Password updated successfully",
   });
-
 });
-
-
 
 const sendResetOtp = asyncHandler(async (req, res) => {
   const { email } = req.body;
@@ -72,16 +68,14 @@ const sendResetOtp = asyncHandler(async (req, res) => {
 
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-  // Delete previous password reset OTP
+  // Delete previous OTP for this email
   await OtpModel.deleteMany({
     email: normalizedEmail,
-    purpose: "password-reset",
   });
 
   // Save new OTP
   const otpRecord = await OtpModel.create({
     email: normalizedEmail,
-    purpose: "password-reset",
     otp,
     expiresAt,
   });
@@ -96,6 +90,8 @@ const sendResetOtp = asyncHandler(async (req, res) => {
              <p>This OTP expires in 10 minutes.</p>`,
     });
   } catch (error) {
+    console.error("Failed to send reset OTP email:", error.message);
+
     await OtpModel.deleteOne({ _id: otpRecord._id });
 
     throw new CreateAppError("Failed to send reset OTP email", 500);
