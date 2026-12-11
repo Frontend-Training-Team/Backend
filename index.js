@@ -7,8 +7,8 @@ import { notFound, globalErrorHandler } from './middleware/errorHandler.js'
 import userRouter from './routes/userRoutes.js'
 import authRouter from './routes/authRoutes.js'
 import productRouter from './routes/productRoutes.js'
-import cartRouter from './routes/cartRoutes.js'
-import wishlistRouter from './routes/wishlistRoutes.js'
+import cartRouter from './routes/cartRoutes.js';
+import wishlistRouter from './routes/wishlistRoutes.js';
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 dotenv.config();
@@ -18,18 +18,17 @@ const app = express()
 
 app.use(express.json())
 app.use(cookieParser())
+mongooseConnect()
 
 app.use('/auth', authRouter);
 app.use('/users', userRouter);
 app.use('/products', productRouter);
-app.use('/carts', cartRouter);
-app.use('/wishlist', wishlistRouter);
+app.use("/carts", cartRouter);
+app.use("/wishlist", wishlistRouter);
 
 app.use(notFound);
 app.use(globalErrorHandler);
 
-mongooseConnect().then(() => {
-  app.listen(port, () => {
-    console.log(`Server is running on port ${port}`)
-  })
-})
+app.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+});

@@ -4,16 +4,8 @@ import { getMe, adminTest } from "../controllers/authCheckController.js";
 import { loginSchema } from "../validation/loginValidation.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { login, logout } from "../controllers/loginController.js";
-
-import {
-  sendResetOtp,
-  verifyResetOtp,
-} from "../controllers/passwordResetController.js";
-
-import {
-  sendResetOtpSchema,
-  verifyResetOtpSchema,
-} from "../validation/passwordResetValidation.js";
+import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
+import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
 
 const router = Router();
 
@@ -23,21 +15,17 @@ router.post("/login", validateRequest({ body: loginSchema }), login);
 // Logout
 router.post("/logout", logout);
 
-// Auth check routes
+// Send password reset OTP
+router.post("/forgot-password/send-otp", validateRequest({ body: sendResetOtpSchema }), sendResetOtp);
+
+// Verify reset OTP and set new password
+router.post("/forgot-password/verify-otp", validateRequest({ body: verifyResetOtpSchema }), verifyResetOtp);
+
+// Get current user
 router.get("/me", protect, getMe);
+
+// Admin test route
 router.get("/admin-test", protect, adminOnly, adminTest);
 
-// Forgot password routes
-router.post(
-  "/forgot-password/send-otp",
-  validateRequest({ body: sendResetOtpSchema }),
-  sendResetOtp
-);
-
-router.post(
-  "/forgot-password/verify-otp",
-  validateRequest({ body: verifyResetOtpSchema }),
-  verifyResetOtp
-);
 
 export default router;

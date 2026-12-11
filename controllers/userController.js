@@ -34,12 +34,7 @@ export const addUser = asyncHandler(async (req, res) => {
         throw new CreateAppError("Email already exists", 409);
     }
 
-    const user = new UserModel({
-        username,
-        email,
-        password,
-        phone,
-    });
+    const user = new UserModel({ username, email, password, phone, });
 
     await user.save();
 

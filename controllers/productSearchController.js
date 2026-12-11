@@ -1,10 +1,7 @@
 import ProductModel from '../models/productModel.js';
 import OrderModel from '../models/orderModel.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import {
-  buildProductFilters,
-  buildProductQueryOptions,
-} from '../utils/apiFeatures.js';
+import { buildProductFilters, buildProductQueryOptions, } from '../utils/apiFeatures.js';
 
 export const searchProducts = asyncHandler(async (req, res) => {
   const value = req.query;
