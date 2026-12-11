@@ -38,11 +38,9 @@ export const updateProductSchema = Joi.object({
   shortDescription: Joi.string().trim().min(10).max(500),
   description: Joi.string().trim().min(20),
   price: Joi.number().min(0),
-  discountPrice: Joi.number()
-    .min(0)
+  discountPrice: Joi.number().min(0)
     .when("price", { is: Joi.exist(), then: Joi.number().max(Joi.ref("price")) })
-    .optional()
-    .allow(null),
+    .optional().allow(null),
   stock: Joi.number().integer().min(0),
   sku: Joi.string().trim().allow("", null),
   category: Joi.string().trim().lowercase(),

@@ -9,18 +9,14 @@ export const getMyWishlist = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("User identifier is required", 401));
   }
 
-  let wishlist = await WishlistModel.findOne({ user: userId }).populate(
-    "products"
-  );
+  let wishlist = await WishlistModel.findOne({ user: userId }).populate("products");
 
   if (!wishlist) {
     const createdWishlist = await WishlistModel.create({
       user: userId,
       products: [],
     });
-    wishlist = await WishlistModel.findById(createdWishlist._id).populate(
-      "products"
-    );
+    wishlist = await WishlistModel.findById(createdWishlist._id).populate("products");
   }
 
   const products = wishlist.products || [];

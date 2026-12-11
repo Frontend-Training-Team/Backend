@@ -4,19 +4,28 @@ import { getMe, adminTest } from "../controllers/authCheckController.js";
 import { loginSchema } from "../validation/loginValidation.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { login, logout } from "../controllers/loginController.js";
+import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
+import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
 
 const router = Router();
 
-// login
+// Login
 router.post("/login", validateRequest({ body: loginSchema }), login);
 
-// logout
+// Logout
 router.post("/logout", logout);
 
-// Admin test route
+// Send password reset OTP
+router.post("/forgot-password/send-otp", validateRequest({ body: sendResetOtpSchema }), sendResetOtp);
+
+// Verify reset OTP and set new password
+router.post("/forgot-password/verify-otp", validateRequest({ body: verifyResetOtpSchema }), verifyResetOtp);
+
+// Get current user
 router.get("/me", protect, getMe);
 
-// Change user role (Admin)
+// Admin test route
 router.get("/admin-test", protect, adminOnly, adminTest);
+
 
 export default router;

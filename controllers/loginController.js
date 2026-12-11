@@ -1,11 +1,7 @@
 import { UserModel } from "../models/userModel.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import {
-  COOKIE_NAME,
-  cookieOptions,
-  sendTokenCookie,
-} from "../utils/generateToken.js";
+import { COOKIE_NAME, cookieOptions, sendTokenCookie, } from "../utils/generateToken.js";
 
 // POST /auth/login
 export const login = asyncHandler(async (req, res, next) => {

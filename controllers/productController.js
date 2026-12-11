@@ -1,10 +1,7 @@
 import ProductModel from "../models/productModel.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
-import {
-  uploadProductImages,
-  deleteProductImages,
-} from "../utils/uploadToCloudinary.js";
+import { uploadProductImages, deleteProductImages, } from "../utils/uploadToCloudinary.js";
 
 const parseStringList = (input) => {
   if (!input) return [];
