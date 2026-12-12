@@ -6,6 +6,8 @@ import { validateRequest } from "../middleware/validationMiddleware.js";
 import { login, logout } from "../controllers/loginController.js";
 import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
 import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
+import { changeUserRole } from "../controllers/authController.js";
+import { changeUserRoleSchema } from "../validation/authValidation.js";
 
 const router = Router();
 
@@ -27,5 +29,7 @@ router.get("/me", protect, getMe);
 // Admin test route
 router.get("/admin-test", protect, adminOnly, adminTest);
 
+// Change user role (Admin)
+router.patch("/change-role", protect, adminOnly, validateRequest({ body: changeUserRoleSchema }), changeUserRole);
 
 export default router;
