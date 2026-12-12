@@ -1,18 +1,23 @@
 import Joi from 'joi';
 
 const registerSchema = Joi.object({
-  username: Joi.string().min(3).max(30).required(),
-  email: Joi.string().email().required(),
-  password: Joi.string().min(8).required()
+  username: Joi.string().trim().min(3).max(30).required(),
+  email: Joi.string().trim().email().lowercase().required(),
+  password: Joi.string().min(8).required(),
+});
+
+const verifyEmailSchema = Joi.object({
+  email: Joi.string().trim().email().lowercase().required(),
+  otp: Joi.string().pattern(/^\d{6}$/).required(),
 });
 
 const loginSchema = Joi.object({
   email: Joi.string().email().required(),
-  password: Joi.string().min(6).required()
+  password: Joi.string().min(6).required(),
 });
 
 const changeUserRoleSchema = Joi.object({
-userId: Joi.string().hex().length(24).required().messages({
+  userId: Joi.string().hex().length(24).required().messages({
     "string.hex": "Invalid user ID format",
     "string.length": "User ID must be 24 characters long",
     "any.required": "User ID is required",
@@ -23,4 +28,4 @@ userId: Joi.string().hex().length(24).required().messages({
   }),
 });
 
-export { registerSchema, loginSchema, changeUserRoleSchema };
+export { registerSchema, verifyEmailSchema, loginSchema, changeUserRoleSchema };
