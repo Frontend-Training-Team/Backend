@@ -1,7 +1,7 @@
-import User from "../models/User.js";
+import { CreateAppError } from "../middleware/errorHandler.js";
+import { UserModel } from "../models/userModel.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import CreateAppError from "../utils/CreateAppError.js";
-import sendEmail from "../utils/sendEmail.js";
+import { sendEmail } from "../utils/sendEmail.js";
 
 export const changeUserRole = asyncHandler(async (req, res, next) => {
   const { userId, role } = req.body;
@@ -11,7 +11,7 @@ export const changeUserRole = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError("You cannot change your own role", 400));
   }
 
-  const user = await User.findByIdAndUpdate(
+  const user = await UserModel.findByIdAndUpdate(
     userId,
     { role },
     { new: true, runValidators: true }
@@ -32,8 +32,8 @@ export const changeUserRole = asyncHandler(async (req, res, next) => {
   }
 
   res.status(200).json({
-    status: "success",
+    success: true,
     message: "User role updated and notification email sent successfully",
-    data: { user },
+    user,
   });
 });
