@@ -6,10 +6,16 @@ import { validateRequest } from "../middleware/validationMiddleware.js";
 import { login, logout } from "../controllers/loginController.js";
 import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
 import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
-import { changeUserRole } from "../controllers/authController.js";
-import { changeUserRoleSchema } from "../validation/authValidation.js";
+import { changeUserRole, register, verifyEmail } from "../controllers/authController.js";
+import { changeUserRoleSchema, registerSchema, verifyEmailSchema } from "../validation/authValidation.js";
 
 const router = Router();
+
+// Send registration OTP
+router.post('/register/send-otp', validateRequest({ body: registerSchema }), register);
+
+// Verify registration OTP
+router.post('/register/verify-otp', validateRequest({ body: verifyEmailSchema }), verifyEmail);
 
 // Login
 router.post("/login", validateRequest({ body: loginSchema }), login);
