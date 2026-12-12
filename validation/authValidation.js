@@ -17,7 +17,7 @@ const loginSchema = Joi.object({
 });
 
 const changeUserRoleSchema = Joi.object({
-userId: Joi.string().hex().length(24).required().messages({
+  userId: Joi.string().hex().length(24).required().messages({
     "string.hex": "Invalid user ID format",
     "string.length": "User ID must be 24 characters long",
     "any.required": "User ID is required",
@@ -28,4 +28,4 @@ userId: Joi.string().hex().length(24).required().messages({
   }),
 });
 
-export { registerSchema, loginSchema, changeUserRoleSchema };
+export { registerSchema, verifyEmailSchema, loginSchema, changeUserRoleSchema };
