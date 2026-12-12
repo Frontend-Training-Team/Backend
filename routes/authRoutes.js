@@ -12,10 +12,10 @@ import { changeUserRoleSchema, registerSchema, verifyEmailSchema } from "../vali
 const router = Router();
 
 // Send registration OTP
-router.post('/register', validateRequest({ body: registerSchema }), register);
+router.post('/register/send-otp', validateRequest({ body: registerSchema }), register);
 
 // Verify registration OTP
-router.post('/verify-email', validateRequest({ body: verifyEmailSchema }), verifyEmail);
+router.post('/register/verify-otp', validateRequest({ body: verifyEmailSchema }), verifyEmail);
 
 // Login
 router.post("/login", validateRequest({ body: loginSchema }), login);
