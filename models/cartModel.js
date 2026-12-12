@@ -106,6 +106,6 @@ cartSchema.virtual("itemCount").get(function () {
     );
 });
 
-const cartModel = mongoose.model("Cart", cartSchema);
+const CartModel = mongoose.model("Cart", cartSchema);
 
-export { cartModel };
+export { CartModel };

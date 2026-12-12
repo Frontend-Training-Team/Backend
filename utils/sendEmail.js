@@ -1,27 +1,37 @@
-import nodemailer from 'nodemailer';
-import { CreateAppError } from '../middleware/errorHandler.js';
+import "dotenv/config";
+import nodemailer from "nodemailer";
 
-// Shared email utility for registration verification and password recovery.
-// Usage: sendEmail({ to, subject, text, html })
+// Check required environment variables once at startup
+const requiredEnvVars = ["EMAIL_HOST", "EMAIL_PORT", "EMAIL_USER", "EMAIL_PASS"];
+
+const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key]);
+
+if (missingEnvVars.length > 0) {
+  throw new Error(
+    `Missing email environment variables: ${missingEnvVars.join(", ")}`
+  );
+}
+
+const port = Number(process.env.EMAIL_PORT);
+
+if (!Number.isInteger(port) || port <= 0) {
+  throw new Error("EMAIL_PORT must be a valid port number");
+}
+
+// Create reusable transporter once
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port,
+  secure: port === 465,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
 const sendEmail = async ({ to, subject, text, html }) => {
-  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
-
-  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS || !MAIL_FROM) {
-    throw new CreateAppError('Email service is not configured.', 500);
-  }
-
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT),
-    secure: SMTP_SECURE === 'true',
-    auth: {
-      user: SMTP_USER,
-      pass: SMTP_PASS,
-    },
-  });
-
-  return transporter.sendMail({
-    from: MAIL_FROM,
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
     to,
     subject,
     text,

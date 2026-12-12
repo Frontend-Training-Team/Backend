@@ -1,29 +1,41 @@
-import { Router } from 'express';
-import {
-  register,
-  verifyEmail,
-} from '../controllers/authController.js';
-import {
-  registerSchema,
-  verifyEmailSchema,
-} from '../validation/authValidation.js';
-import { validateRequest } from '../middleware/validationMiddleware.js';
-import asyncHandler from '../utils/asyncHandler.js';
+import { Router } from "express";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { getMe, adminTest } from "../controllers/authCheckController.js";
+import { loginSchema } from "../validation/loginValidation.js";
+import { validateRequest } from "../middleware/validationMiddleware.js";
+import { login, logout } from "../controllers/loginController.js";
+import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
+import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
+import { changeUserRole } from "../controllers/authController.js";
+import { changeUserRoleSchema } from "../validation/authValidation.js";
 
 const router = Router();
 
-// ==================== Registration & Email Verification (TASK #11) ====================
-router.post(
-  '/register',
-  validateRequest({ body: registerSchema }),
-  asyncHandler(register)
-);
+// Send registration OTP
+router.post('/register', validateRequest({ body: registerSchema }), register);
 
-router.post(
-  '/verify-email',
-  validateRequest({ body: verifyEmailSchema }),
-  asyncHandler(verifyEmail)
-);
+// Verify registration OTP
+router.post('/verify-email', validateRequest({ body: verifyEmailSchema }), verifyEmail);
 
+// Login
+router.post("/login", validateRequest({ body: loginSchema }), login);
+
+// Logout
+router.post("/logout", logout);
+
+// Send password reset OTP
+router.post("/forgot-password/send-otp", validateRequest({ body: sendResetOtpSchema }), sendResetOtp);
+
+// Verify reset OTP and set new password
+router.post("/forgot-password/verify-otp", validateRequest({ body: verifyResetOtpSchema }), verifyResetOtp);
+
+// Get current user
+router.get("/me", protect, getMe);
+
+// Admin test route
+router.get("/admin-test", protect, adminOnly, adminTest);
+
+// Change user role (Admin)
+router.patch("/change-role", protect, adminOnly, validateRequest({ body: changeUserRoleSchema }), changeUserRole);
 
 export default router;

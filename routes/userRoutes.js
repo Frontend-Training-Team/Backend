@@ -1,18 +1,24 @@
 import { Router } from 'express';
-import { registerSchema, loginSchema } from '../validation/authValidation.js';
-import { validateRequest } from '../middleware/validationMiddleware.js';
+import { validateRequest } from "../middleware/validationMiddleware.js";
+import { addUserSchema, updateUserSchema, idParamSchema, } from "../validation/userValidation.js";
+import { getAllUsers, addUser, getUserById, updateUser, deleteUser, } from "../controllers/userController.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-router.post('/register', validateRequest({ body: registerSchema }), async (req, res) => {
+// Get all users (Admin)
+router.get("/all", protect, adminOnly, getAllUsers);
 
-  res.json({ message: "User registered successfully!" });
-});
+// Add user from admin panel (Admin)
+router.post("/add", protect, adminOnly, validateRequest({ body: addUserSchema }), addUser);
 
+// Get single user (Admin)
+router.get("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), getUserById);
 
-router.post('/login', validateRequest({ body: loginSchema }), async (req, res) => {
+// Update user profile
+router.patch("/:id", protect, validateRequest({ params: idParamSchema, body: updateUserSchema, }), updateUser);
 
-  res.json({ message: "User logged in successfully!" });
-});
+// Delete user (Admin)
+router.delete("/:id", protect, adminOnly, validateRequest({ params: idParamSchema }), deleteUser);
 
 export default router;
