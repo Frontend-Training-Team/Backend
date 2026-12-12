@@ -4,6 +4,7 @@ import { UserModel } from "../models/userModel.js";
 import { OtpModel } from "../models/otpModel.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import { buildOtpEmailHtml } from "../utils/buildOtpEmailHtml.js";
 
 const verifyResetOtp = asyncHandler(async (req, res) => {
   const { email, otp, newPassword } = req.body;
@@ -86,8 +87,10 @@ const sendResetOtp = asyncHandler(async (req, res) => {
       to: normalizedEmail,
       subject: "Password Reset OTP",
       text: `Your password reset OTP is ${otp}. It expires in 10 minutes.`,
-      html: `<p>Your password reset OTP is <strong>${otp}</strong>.</p>
-             <p>This OTP expires in 10 minutes.</p>`,
+      html: buildOtpEmailHtml({
+        otpCode: otp,
+        expiresInMinutes: 10
+      }),
     });
   } catch (error) {
     console.error("Failed to send reset OTP email:", error.message);
