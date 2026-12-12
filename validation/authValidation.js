@@ -3,7 +3,15 @@ import Joi from 'joi';
 const registerSchema = Joi.object({
   username: Joi.string().trim().min(3).max(30).required(),
   email: Joi.string().trim().email().lowercase().required(),
-  password: Joi.string().min(8).required(),
+  password: Joi.string().min(8).max(30).required(),
+  phone: Joi.string()
+    .trim()
+    .pattern(/^(\+20|0)?1[0125]\d{8}$/)
+    .optional()
+    .allow('', null)
+    .messages({
+      'string.pattern.base': 'Please provide a valid Egyptian phone number',
+    }),
 });
 
 const verifyEmailSchema = Joi.object({
@@ -13,7 +21,7 @@ const verifyEmailSchema = Joi.object({
 
 const loginSchema = Joi.object({
   email: Joi.string().email().required(),
-  password: Joi.string().min(6).required(),
+  password: Joi.string().min(8).max(30).required(),
 });
 
 const changeUserRoleSchema = Joi.object({

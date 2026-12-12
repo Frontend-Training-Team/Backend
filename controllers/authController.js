@@ -5,13 +5,15 @@ import { OtpModel } from '../models/otpModel.js';
 import { CreateAppError } from '../middleware/errorHandler.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { sendEmail } from '../utils/sendEmail.js';
+import { buildOtpEmailHtml } from '../utils/buildOtpEmailHtml.js';
 
 const OTP_EXPIRATION_MINUTES = Number(process.env.OTP_EXPIRE_MINUTES) || 10;
 
 export const register = asyncHandler(async (req, res, next) => {
-  const { username, email, password } = req.body;
+  const { username, email, password, phone } = req.body;
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedUsername = username.trim();
+  const normalizedPhone = phone?.trim() || undefined;
 
   const existingUser = await UserModel.findOne({
     $or: [{ email: normalizedEmail }, { username: normalizedUsername }],
@@ -34,23 +36,19 @@ export const register = asyncHandler(async (req, res, next) => {
       username: normalizedUsername,
       email: normalizedEmail,
       password,
+      ...(normalizedPhone && { phone: normalizedPhone }),
     },
   });
 
   try {
     await sendEmail({
       to: normalizedEmail,
-      subject: 'Verify your email address - Lamsa',
-      text: `Your verification code is ${otp}. It expires in ${OTP_EXPIRATION_MINUTES} minutes.`,
-      html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-          <h2>Verify your email address</h2>
-          <p>Use the following code to verify your Lamsa account:</p>
-          <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">${otp}</p>
-          <p>This code expires in ${OTP_EXPIRATION_MINUTES} minutes.</p>
-          <p>If you did not request this, you can ignore this email.</p>
-        </div>
-      `,
+      subject: 'تفعيل حسابك - لمسة (Lamsa)',
+      text: `كود تفعيل حسابك في لمسة هو: ${otp}. الكود صالح لمدة ${OTP_EXPIRATION_MINUTES} دقائق.`,
+      html: buildOtpEmailHtml({
+        otpCode: otp,
+        expiresInMinutes: OTP_EXPIRATION_MINUTES,
+      }),
     });
   } catch (error) {
     await OtpModel.deleteMany({ email: normalizedEmail });
@@ -85,7 +83,7 @@ export const verifyEmail = asyncHandler(async (req, res, next) => {
     return next(new CreateAppError('Verification code is incorrect.', 400));
   }
 
-  const { username, password } = otpRecord.userData;
+  const { username, password, phone } = otpRecord.userData;
 
   const existingUser = await UserModel.findOne({
     $or: [{ email: normalizedEmail }, { username }],
@@ -99,6 +97,7 @@ export const verifyEmail = asyncHandler(async (req, res, next) => {
     username,
     email: normalizedEmail,
     password,
+    ...(phone && { phone }),
     isVerified: true,
   });
 
