@@ -103,13 +103,9 @@ export const verifyEmail = asyncHandler(async (req, res, next) => {
 
   await OtpModel.deleteMany({ email: normalizedEmail });
 
-  const userObj = user.toObject();
-  delete userObj.password;
-
   res.status(201).json({
     success: true,
     message: 'Email verified and account created successfully.',
-    user: userObj,
   });
 });
 

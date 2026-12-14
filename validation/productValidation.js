@@ -53,4 +53,4 @@ export const updateProductSchema = Joi.object({
     Joi.array().items(Joi.string().trim().min(1)),
     Joi.string().trim().min(1)
   ),
-}).min(1);
+});
