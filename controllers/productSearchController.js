@@ -42,9 +42,9 @@ export const searchProducts = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    products,
     totalProducts: totalResults,
-    totalPages: Math.ceil(totalResults / limit),
     currentPage: value.page,
+    totalPages: Math.ceil(totalResults / limit),
+    products,
   });
 });
