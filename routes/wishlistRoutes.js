@@ -2,7 +2,10 @@ import { Router } from "express";
 import { addToWishlist, removeFromWishlist, getMyWishlist, clearWishlist, } from "../controllers/wishlistController.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { wishlistProductParamsSchema } from "../validation/couponWishlistValidation.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { getAllWishlists, getWishlistStats, } from "../controllers/adminWishlistController.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { parseWishlistPagination } from "../middleware/adminWishlistMiddleware.js";
+import { getAdminWishlistsQuerySchema } from "../validation/adminWishlistValidation.js";
 
 const router = Router();
 
@@ -17,5 +20,14 @@ router.get("/my", protect, getMyWishlist);
 
 // Clear wishlist
 router.delete("/clear", protect, clearWishlist);
+
+// Get all wishlists (Admin)
+router.get("/admin/all", protect, adminOnly, (req, _res, next) => {
+    Object.defineProperty(req, "query", { value: req.query, configurable: true });
+    next();
+}, validateRequest({ query: getAdminWishlistsQuerySchema }), parseWishlistPagination, getAllWishlists);
+
+// Wishlist statistics (Admin)
+router.get("/admin/stats", protect, adminOnly, getWishlistStats);
 
 export default router;

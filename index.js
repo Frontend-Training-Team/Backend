@@ -24,7 +24,7 @@ app.use('/auth', authRouter);
 app.use('/users', userRouter);
 app.use('/products', productRouter);
 app.use("/carts", cartRouter);
-app.use("/wishlist", wishlistRouter);
+app.use("/wishlists", wishlistRouter);
 
 app.use(notFound);
 app.use(globalErrorHandler);
