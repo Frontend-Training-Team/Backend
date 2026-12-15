@@ -9,6 +9,7 @@ import authRouter from './routes/authRoutes.js'
 import productRouter from './routes/productRoutes.js'
 import cartRouter from './routes/cartRoutes.js';
 import wishlistRouter from './routes/wishlistRoutes.js';
+import adminOrderRouter from './routes/adminOrderRoutes.js';
 import orderRouter from './routes/orderRoutes.js';
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
@@ -26,6 +27,7 @@ app.use('/users', userRouter);
 app.use('/products', productRouter);
 app.use("/carts", cartRouter);
 app.use("/wishlists", wishlistRouter);
+app.use("/orders/admin", adminOrderRouter);
 app.use("/orders", orderRouter);
 
 app.use(notFound);
