@@ -9,6 +9,7 @@ import authRouter from './routes/authRoutes.js'
 import productRouter from './routes/productRoutes.js'
 import cartRouter from './routes/cartRoutes.js';
 import wishlistRouter from './routes/wishlistRoutes.js';
+import orderRouter from './routes/orderRoutes.js';
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 dotenv.config();
@@ -25,6 +26,7 @@ app.use('/users', userRouter);
 app.use('/products', productRouter);
 app.use("/carts", cartRouter);
 app.use("/wishlists", wishlistRouter);
+app.use("/orders", orderRouter);
 
 app.use(notFound);
 app.use(globalErrorHandler);
