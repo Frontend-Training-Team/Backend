@@ -93,6 +93,10 @@ const orderSchema = new mongoose.Schema(
             enum: ["cash", "stripe", "paypal", "paymob"],
             default: "cash",
         },
+        stripeSessionId: {
+            type: String,
+            default: null,
+        },
         paymentStatus: {
             type: String,
             enum: ["pending", "paid", "failed", "refunded"],
