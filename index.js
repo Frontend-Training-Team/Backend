@@ -9,6 +9,7 @@ import authRouter from './routes/authRoutes.js'
 import productRouter from './routes/productRoutes.js'
 import cartRouter from './routes/cartRoutes.js';
 import wishlistRouter from './routes/wishlistRoutes.js';
+import { stripeWebhook } from './controllers/orderController.js'
 import adminOrderRouter from './routes/adminOrderRoutes.js';
 import orderRouter from './routes/orderRoutes.js';
 
@@ -17,6 +18,8 @@ dotenv.config();
 
 const port = process.env.PORT || 5000
 const app = express()
+
+app.post("/orders/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 
 app.use(express.json())
 app.use(cookieParser())

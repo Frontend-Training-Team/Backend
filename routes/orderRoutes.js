@@ -2,12 +2,12 @@ import { Router } from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { checkOrderOwnership } from "../middleware/orderMiddleware.js";
-import { createOrderSchema, getMyOrdersQuerySchema, orderIdParamSchema, } from "../validation/orderValidation.js";
-import { createOrder, getMyOrders, getMyOrderById, cancelMyOrder, } from "../controllers/orderController.js";
+import { createOrderSchema, getMyOrdersQuerySchema, orderIdParamSchema } from "../validation/orderValidation.js";
+import { createOrder, getMyOrders, getMyOrderById, cancelMyOrder } from "../controllers/orderController.js";
 
 const router = Router();
 
-// Place new order from current cart
+// Place new order (cash or stripe)
 router.post("/", protect, validateRequest({ body: createOrderSchema }), createOrder);
 
 // Get current user's orders

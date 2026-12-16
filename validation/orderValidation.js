@@ -1,6 +1,6 @@
 import Joi from "joi";
 
-const PAYMENT_METHODS = ["cash", "stripe", "paypal", "paymob"];
+const PAYMENT_METHODS = ["cash", "stripe",];
 
 const ORDER_STATUSES = [
   "pending",
