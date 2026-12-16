@@ -20,19 +20,12 @@ export const getProductReviews = asyncHandler(async (req, res, next) => {
     );
 
     const totalReviews = sortedReviews.length;
-    const totalPages = Math.ceil(totalReviews / limit);
     const paginatedReviews = sortedReviews.slice(skip, skip + limit);
 
     res.status(200).json({
         success: true,
         averageRating: product.averageRating || 0,
         numReviews: totalReviews,
-        pagination: {
-            currentPage: page,
-            totalPages,
-            limit,
-            totalItems: totalReviews,
-        },
         reviews: paginatedReviews,
     });
 });

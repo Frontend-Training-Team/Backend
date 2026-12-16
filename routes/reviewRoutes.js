@@ -8,7 +8,10 @@ import { productReviewParamsSchema, deleteReviewParamsSchema, createReviewBodySc
 const router = express.Router({ mergeParams: true });
 
 // Get all reviews for a product
-router.get("/", (req, _res, next) => { Object.defineProperty(req, "query", { value: req.query, configurable: true, }); next(); }, validateRequest({ params: productReviewParamsSchema, query: getReviewsQuerySchema, }), getProductReviews);
+router.get("/", (req, _res, next) => {
+    Object.defineProperty(req, "query", { value: req.query, configurable: true, });
+    next();
+}, validateRequest({ params: productReviewParamsSchema, query: getReviewsQuerySchema, }), getProductReviews);
 
 // Create a review for a product
 router.post("/", protect, validateRequest({ params: productReviewParamsSchema, body: createReviewBodySchema, }), checkProductExists, preventDuplicateReview, createProductReview);

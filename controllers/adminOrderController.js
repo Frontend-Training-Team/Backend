@@ -33,7 +33,6 @@ const runInTransaction = async (work) => {
 // Send status email after commit; ignore SMTP errors
 const notifyStatusUpdateEmail = async (order) => {
   if (!order.user?.email) return;
-
   try {
     await sendEmail({
       to: order.user.email,
