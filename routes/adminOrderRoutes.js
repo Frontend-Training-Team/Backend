@@ -7,25 +7,27 @@ import { getAdminDashboard, getAdminActiveCarts, getAdminOrders, getAdminOrderBy
 
 const router = Router();
 
-// Get admin dashboard analytics
+// Admin dashboard stats
 router.get("/dashboard", protect, adminOnly, getAdminDashboard);
 
-// Get active carts with items
+// Get all active carts (Admin)
 router.get("/carts", protect, adminOnly, (req, _res, next) => {
     Object.defineProperty(req, "query", { value: req.query, configurable: true });
     next();
 }, validateRequest({ query: adminCartsQuerySchema }), parseAdminOrderPagination, getAdminActiveCarts);
 
-// Get all orders with filters and sorting
+// Get all orders (Admin)
 router.get("/", protect, adminOnly, (req, _res, next) => {
     Object.defineProperty(req, "query", { value: req.query, configurable: true });
     next();
 }, validateRequest({ query: adminOrdersQuerySchema }), parseAdminOrderPagination, getAdminOrders);
 
-// Get single order details
+// Get single order (Admin)
 router.get("/:id", protect, adminOnly, validateRequest({ params: adminOrderIdParamSchema }), checkAdminOrderExists, getAdminOrderById);
 
-// Update order status and send email notification
-router.patch("/:id/status", protect, adminOnly, validateRequest({ params: adminOrderIdParamSchema, body: updateOrderStatusSchema, }), checkAdminOrderExists, updateAdminOrderStatus);
+// Update order status (Admin)
+router.patch("/:id/status", protect, adminOnly, validateRequest({
+    params: adminOrderIdParamSchema, body: updateOrderStatusSchema,
+}), checkAdminOrderExists, updateAdminOrderStatus);
 
 export default router;
