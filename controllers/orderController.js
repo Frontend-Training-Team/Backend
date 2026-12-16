@@ -7,142 +7,9 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { buildOrderConfirmationHtml, buildOrderCancelledHtml } from "../utils/buildOrderEmailHtml.js";
+import { UserModel } from "../models/userModel.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-
-export const createCheckoutSession = asyncHandler(async (req, res, next) => {
-  const cart = await CartModel.findOne({ user: req.user._id });
-  if (!cart || cart.items.length === 0) {
-    return next(new CreateAppError("Cart is empty", 400));
-  }
-
-  // 1. تجهيز كل منتج في السلة كعنصر مستقل بصورته واسمه وسعره
-  const lineItems = cart.items.map((item) => ({
-    price_data: {
-      currency: "egp",
-      product_data: {
-        name: item.name,
-        ...(item.image && { images: [item.image] }), // يبعت الصورة لو موجودة
-      },
-      unit_amount: Math.round(item.price * 100),
-    },
-    quantity: item.quantity,
-  }));
-
-  // 2. إضافة سطر الضريبة (14%) عشان الإجمالي يطابق OrderModel بالظبط
-  const subtotal = cart.subtotal;
-  const tax = Math.round(subtotal * 0.14 * 100) / 100;
-  if (tax > 0) {
-    lineItems.push({
-      price_data: {
-        currency: "egp",
-        product_data: {
-          name: "VAT (14%)",
-        },
-        unit_amount: Math.round(tax * 100),
-      },
-      quantity: 1,
-    });
-  }
-
-  // 3. تجهيز مصاريف الشحن (مجاني لو >= 1000 وإلا 50 جنيه)
-  const shippingFee = subtotal >= 1000 ? 0 : 50;
-
-  // 4. لو فيه كوبون خصم مطبق في السلة، نعمله خصم يظهر في Stripe
-  const discounts = [];
-  if (cart.discountAmount > 0) {
-    const stripeCoupon = await stripe.coupons.create({
-      amount_off: Math.round(cart.discountAmount * 100),
-      currency: "egp",
-      duration: "once",
-      name: cart.coupon?.code || "Discount",
-    });
-    discounts.push({ coupon: stripeCoupon.id });
-  }
-
-  // 5. إنشاء الجلسة بكل التفاصيل
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    customer_email: req.user.email,
-    line_items: lineItems,
-    shipping_options: [
-      {
-        shipping_rate_data: {
-          type: "fixed_amount",
-          fixed_amount: {
-            amount: shippingFee * 100,
-            currency: "egp",
-          },
-          display_name: shippingFee === 0 ? "Free Shipping" : "Standard Shipping",
-        },
-      },
-    ],
-    ...(discounts.length > 0 && { discounts }),
-    metadata: {
-      userId: req.user._id.toString(),
-      cartId: cart._id.toString(),
-      shippingAddress: JSON.stringify(req.body.shippingAddress),
-    },
-    success_url: `${process.env.FRONTEND_URL}/orders?status=success`,
-    cancel_url: `${process.env.FRONTEND_URL}/cart?status=cancel`,
-  });
-
-  res.status(200).json({
-    status: "success",
-    checkoutUrl: session.url,
-  });
-});
-
-export const stripeWebhook = asyncHandler(async (req, res) => {
-  const sig = req.headers["stripe-signature"];
-  let event;
-
-  try {
-    // التحقق إن الرسالة جاية فعلاً من Stripe مش من حد بيزيفها
-    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
-  } catch (err) {
-    return res.status(400).send(`Webhook Error: ${err.message}`);
-  }
-
-  // لما الدفع يتم بنجاح
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object;
-    const { userId, cartId, shippingAddress } = session.metadata;
-
-    // 1. نجيب السلة عشان ناخد المنتجات والخصم
-    const cart = await CartModel.findById(cartId);
-    if (cart && cart.items.length > 0) {
-      // 2. إنشاء الأوردر (OrderModel هيحسب subtotal و tax و shippingFee و totalPrice لوحده)
-      await OrderModel.create({
-        user: userId,
-        items: cart.items,
-        shippingAddress: JSON.parse(shippingAddress),
-        paymentMethod: "stripe",
-        paymentStatus: "paid",
-        transactionId: session.payment_intent,
-        stripeSessionId: session.id,
-        discount: cart.discountAmount || 0,
-        status: "confirmed",
-      });
-
-      // 3. خصم الكميات من المخزون في ProductModel
-      const bulkOps = cart.items.map((item) => ({
-        updateOne: {
-          filter: { _id: item.product },
-          update: { $inc: { stock: -item.quantity } },
-        },
-      }));
-      await ProductModel.bulkWrite(bulkOps);
-
-      // 4. تفريغ السلة وتصفير الكوبون
-      cart.items = [];
-      cart.coupon = undefined;
-      await cart.save();
-    }
-  }
-
-  res.status(200).json({ received: true });
-});
 
 // Execute DB writes in a transaction; rollback on error
 const runInTransaction = async (work) => {
@@ -189,9 +56,97 @@ const calculateOrderDiscount = (coupon, subtotal) => {
 };
 
 // POST /orders
-export const createOrder = asyncHandler(async (req, res) => {
+export const createOrder = asyncHandler(async (req, res, next) => {
   const { shippingAddress, paymentMethod, customerNote } = req.body;
 
+  // 1. حالة الدفع عبر Stripe
+  if (paymentMethod === "stripe") {
+    const cart = await CartModel.findOne({ user: req.user._id });
+    if (!cart || cart.items.length === 0) {
+      return next(new CreateAppError("Your cart is empty", 400));
+    }
+
+    const lineItems = [];
+    let rawSubtotal = 0;
+
+    for (const item of cart.items) {
+      const product = await ProductModel.findById(item.product);
+      if (!product || product.isActive === false) {
+        return next(new CreateAppError(`Product "${item.name}" is no longer available`, 400));
+      }
+      if (product.stock < item.quantity) {
+        return next(new CreateAppError(`Insufficient stock for "${product.name}". Available: ${product.stock}`, 400));
+      }
+
+      const currentPrice = product.discountPrice > 0 ? product.discountPrice : product.price;
+      rawSubtotal += currentPrice * item.quantity;
+
+      lineItems.push({
+        price_data: {
+          currency: "egp",
+          product_data: {
+            name: product.name,
+            ...(product.images?.[0]?.url && { images: [product.images[0].url] }),
+          },
+          unit_amount: Math.round(currentPrice * 100),
+        },
+        quantity: item.quantity,
+      });
+    }
+
+    const subtotal = Math.round(rawSubtotal * 100) / 100;
+    const tax = Math.round(subtotal * 0.14 * 100) / 100;
+    if (tax > 0) {
+      lineItems.push({
+        price_data: { currency: "egp", product_data: { name: "VAT (14%)" }, unit_amount: Math.round(tax * 100) },
+        quantity: 1,
+      });
+    }
+
+    const shippingFee = subtotal >= 1000 ? 0 : 50;
+    const discountAmount = calculateOrderDiscount(cart.coupon, subtotal);
+    const discounts = [];
+
+    if (discountAmount > 0) {
+      const stripeCoupon = await stripe.coupons.create({
+        amount_off: Math.round(discountAmount * 100),
+        currency: "egp",
+        duration: "once",
+        name: cart.coupon?.code || "Discount",
+      });
+      discounts.push({ coupon: stripeCoupon.id });
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: req.user.email,
+      line_items: lineItems,
+      shipping_options: [{
+        shipping_rate_data: {
+          type: "fixed_amount",
+          fixed_amount: { amount: shippingFee * 100, currency: "egp" },
+          display_name: shippingFee === 0 ? "Free Shipping" : "Standard Shipping",
+        },
+      }],
+      ...(discounts.length > 0 && { discounts }),
+      metadata: {
+        userId: req.user._id.toString(),
+        cartId: cart._id.toString(),
+        shippingAddress: JSON.stringify(shippingAddress),
+        ...(customerNote && { customerNote }),
+      },
+      success_url: `${process.env.FRONTEND_URL}/orders?status=success`,
+      cancel_url: `${process.env.FRONTEND_URL}/cart?status=cancel`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      paymentMethod: "stripe",
+      checkoutUrl: session.url,
+    });
+  }
+
+  // 2. حالة الدفع عند الاستلام (Cash)
   const order = await runInTransaction(async (session) => {
     const cart = await CartModel.findOne({ user: req.user._id }).session(session);
     if (!cart || cart.items.length === 0) {
@@ -202,13 +157,8 @@ export const createOrder = asyncHandler(async (req, res) => {
     let rawSubtotal = 0;
 
     for (const cartItem of cart.items) {
-      // Verify active product & stock, then deduct atomically
       const product = await ProductModel.findOneAndUpdate(
-        {
-          _id: cartItem.product,
-          isActive: true,
-          stock: { $gte: cartItem.quantity },
-        },
+        { _id: cartItem.product, isActive: true, stock: { $gte: cartItem.quantity } },
         { $inc: { stock: -cartItem.quantity } },
         { session, returnDocument: "after" }
       );
@@ -216,20 +166,12 @@ export const createOrder = asyncHandler(async (req, res) => {
       if (!product) {
         const existing = await ProductModel.findById(cartItem.product).session(session);
         if (!existing || existing.isActive === false) {
-          throw new CreateAppError(
-            `Product "${cartItem.name}" is no longer available`,
-            400
-          );
+          throw new CreateAppError(`Product "${cartItem.name}" is no longer available`, 400);
         }
-        throw new CreateAppError(
-          `Insufficient stock for "${existing.name}". Available: ${existing.stock}`,
-          400
-        );
+        throw new CreateAppError(`Insufficient stock for "${existing.name}". Available: ${existing.stock}`, 400);
       }
 
-      const currentPrice =
-        product.discountPrice > 0 ? product.discountPrice : product.price;
-
+      const currentPrice = product.discountPrice > 0 ? product.discountPrice : product.price;
       orderItems.push({
         product: product._id,
         name: product.name,
@@ -237,34 +179,18 @@ export const createOrder = asyncHandler(async (req, res) => {
         price: currentPrice,
         quantity: cartItem.quantity,
       });
-
       rawSubtotal += currentPrice * cartItem.quantity;
     }
 
     const subtotal = Math.round(rawSubtotal * 100) / 100;
     const discount = calculateOrderDiscount(cart.coupon, subtotal);
 
-    // Mongoose create() requires an array when passing { session }
     const [createdOrder] = await OrderModel.create(
-      [
-        {
-          user: req.user._id,
-          items: orderItems,
-          shippingAddress,
-          paymentMethod,
-          discount,
-          ...(customerNote ? { customerNote } : {}),
-        },
-      ],
+      [{ user: req.user._id, items: orderItems, shippingAddress, paymentMethod, discount, ...(customerNote ? { customerNote } : {}) }],
       { session }
     );
 
-    // Clear cart items and applied coupon
-    await CartModel.updateOne(
-      { _id: cart._id },
-      { $set: { items: [] }, $unset: { coupon: 1 } },
-      { session }
-    );
+    await CartModel.updateOne({ _id: cart._id }, { $set: { items: [] }, $unset: { coupon: 1 } }, { session });
 
     return createdOrder;
   });
@@ -273,10 +199,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     user: req.user,
     subject: `Lamsa - تأكيد طلبك #${order._id}`,
     text: `تم استلام طلبك رقم ${order._id} بنجاح. الإجمالي النهائي: ${order.totalPrice} EGP`,
-    html: buildOrderConfirmationHtml({
-      order,
-      customerName: req.user.username,
-    }),
+    html: buildOrderConfirmationHtml({ order, customerName: req.user.username }),
   });
 
   res.status(201).json({
@@ -284,6 +207,93 @@ export const createOrder = asyncHandler(async (req, res) => {
     message: "Order placed successfully",
     order,
   });
+});
+
+// POST /orders/webhook
+export const stripeWebhook = asyncHandler(async (req, res) => {
+  const sig = req.headers["stripe-signature"];
+  let event;
+
+  try {
+    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+  } catch (err) {
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object;
+    const { userId, cartId, shippingAddress, customerNote } = session.metadata;
+
+    const existingOrder = await OrderModel.findOne({ stripeSessionId: session.id });
+    if (existingOrder) {
+      return res.status(200).json({ received: true });
+    }
+
+    const createdOrder = await runInTransaction(async (dbSession) => {
+      const cart = await CartModel.findById(cartId).session(dbSession);
+      if (!cart || cart.items.length === 0) return null;
+
+      const orderItems = [];
+      let rawSubtotal = 0;
+
+      for (const cartItem of cart.items) {
+        const product = await ProductModel.findOneAndUpdate(
+          { _id: cartItem.product, isActive: true, stock: { $gte: cartItem.quantity } },
+          { $inc: { stock: -cartItem.quantity } },
+          { session: dbSession, returnDocument: "after" }
+        );
+
+        if (!product) {
+          throw new CreateAppError(`Insufficient stock for "${cartItem.name}"`, 400);
+        }
+
+        const currentPrice = product.discountPrice > 0 ? product.discountPrice : product.price;
+        orderItems.push({
+          product: product._id,
+          name: product.name,
+          image: product.images?.[0]?.url || "",
+          price: currentPrice,
+          quantity: cartItem.quantity,
+        });
+        rawSubtotal += currentPrice * cartItem.quantity;
+      }
+
+      const subtotal = Math.round(rawSubtotal * 100) / 100;
+      const discount = calculateOrderDiscount(cart.coupon, subtotal);
+
+      const [order] = await OrderModel.create(
+        [{
+          user: userId,
+          items: orderItems,
+          shippingAddress: JSON.parse(shippingAddress),
+          paymentMethod: "stripe",
+          paymentStatus: "paid",
+          transactionId: session.payment_intent || null,
+          stripeSessionId: session.id,
+          discount,
+          status: "confirmed",
+          ...(customerNote ? { customerNote } : {}),
+        }],
+        { session: dbSession }
+      );
+
+      await CartModel.updateOne({ _id: cart._id }, { $set: { items: [] }, $unset: { coupon: 1 } }, { session: dbSession });
+
+      return order;
+    });
+
+    if (createdOrder) {
+      const user = await UserModel.findById(userId);
+      await notifyCustomerEmail({
+        user,
+        subject: `Lamsa - تأكيد طلبك #${createdOrder._id}`,
+        text: `تم استلام طلبك رقم ${createdOrder._id} بنجاح. الإجمالي النهائي: ${createdOrder.totalPrice} EGP`,
+        html: buildOrderConfirmationHtml({ order: createdOrder, customerName: user?.username }),
+      });
+    }
+  }
+
+  res.status(200).json({ received: true });
 });
 
 // GET /orders/my

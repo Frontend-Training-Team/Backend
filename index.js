@@ -19,7 +19,6 @@ dotenv.config();
 const port = process.env.PORT || 5000
 const app = express()
 
-// موقع Stripe ما يقدرش يوصل لـ localhost لوحده.
 app.post("/orders/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 
 app.use(express.json())
