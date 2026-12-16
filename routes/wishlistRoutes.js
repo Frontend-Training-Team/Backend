@@ -1,11 +1,10 @@
 import { Router } from "express";
 import { addToWishlist, removeFromWishlist, getMyWishlist, clearWishlist, } from "../controllers/wishlistController.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
-import { wishlistProductParamsSchema } from "../validation/couponWishlistValidation.js";
 import { getAllWishlists, getWishlistStats, } from "../controllers/adminWishlistController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { parseWishlistPagination } from "../middleware/adminWishlistMiddleware.js";
-import { getAdminWishlistsQuerySchema } from "../validation/adminWishlistValidation.js";
+import { getAdminWishlistsQuerySchema, wishlistProductParamsSchema } from "../validation/wishlistValidation.js";
 
 const router = Router();
 

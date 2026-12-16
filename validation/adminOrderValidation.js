@@ -1,15 +1,6 @@
 import Joi from "joi";
 
-const ORDER_STATUSES = [
-  "pending",
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-  "returned",
-];
-
+const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned",];
 const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
 const ALLOWED_SORT_FIELDS = ["createdAt", "totalPrice", "status", "paymentStatus", "updatedAt"];
 
