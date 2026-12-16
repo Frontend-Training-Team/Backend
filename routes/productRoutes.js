@@ -3,9 +3,8 @@ import { createProduct, getAllProducts, getProductById, updateProduct, deletePro
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { uploadMultiple } from "../middleware/uploadMiddleware.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
-import { createProductSchema, updateProductSchema, productIdParamSchema, } from "../validation/productValidation.js";
+import { createProductSchema, updateProductSchema, productIdParamSchema, productSearchValidationSchema, } from "../validation/productValidation.js";
 import { searchProducts } from '../controllers/productSearchController.js';
-import { productSearchValidationSchema } from '../validation/productSearchValidation.js';
 import reviewRoutes from "./reviewRoutes.js";
 
 const router = express.Router();
