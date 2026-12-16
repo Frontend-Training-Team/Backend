@@ -2,8 +2,7 @@ import { Router } from "express";
 import { applyCoupon, removeCoupon } from "../controllers/cartCouponController.js";
 import { addCartItem, clearCart, getMyCart, removeCartItem, updateCartItem, } from "../controllers/cartController.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
-import { applyCouponBodySchema } from "../validation/couponWishlistValidation.js";
-import { addCartItemBodySchema, cartProductIdParamSchema, updateCartItemBodySchema, } from "../validation/cartValidation.js";
+import { addCartItemBodySchema, applyCouponBodySchema, cartProductIdParamSchema, updateCartItemBodySchema, } from "../validation/cartValidation.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = Router();

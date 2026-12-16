@@ -1,13 +1,11 @@
 import { Router } from "express";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { getMe, adminTest } from "../controllers/authCheckController.js";
-import { loginSchema } from "../validation/loginValidation.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
 import { login, logout } from "../controllers/loginController.js";
 import { sendResetOtp, verifyResetOtp, } from "../controllers/passwordResetController.js";
-import { sendResetOtpSchema, verifyResetOtpSchema, } from "../validation/passwordResetValidation.js";
 import { changeUserRole, register, verifyEmail } from "../controllers/authController.js";
-import { changeUserRoleSchema, registerSchema, verifyEmailSchema } from "../validation/authValidation.js";
+import { changeUserRoleSchema, loginSchema, registerSchema, sendResetOtpSchema, verifyEmailSchema, verifyResetOtpSchema } from "../validation/authValidation.js";
 
 const router = Router();
 

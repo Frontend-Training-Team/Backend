@@ -3,9 +3,9 @@ import { createProduct, getAllProducts, getProductById, updateProduct, deletePro
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { uploadMultiple } from "../middleware/uploadMiddleware.js";
 import { validateRequest } from "../middleware/validationMiddleware.js";
-import { createProductSchema, updateProductSchema, productIdParamSchema, } from "../validation/productValidation.js";
+import { createProductSchema, updateProductSchema, productIdParamSchema, productSearchValidationSchema, } from "../validation/productValidation.js";
 import { searchProducts } from '../controllers/productSearchController.js';
-import { productSearchValidationSchema } from '../validation/productSearchValidation.js';
+import reviewRoutes from "./reviewRoutes.js";
 
 const router = express.Router();
 
@@ -35,5 +35,8 @@ router.delete("/:id", protect, adminOnly, validateRequest({ params: productIdPar
 
 // Update product (Admin)
 router.patch("/update/:id", protect, adminOnly, uploadMultiple("images", 5), validateRequest({ body: updateProductSchema, params: productIdParamSchema }), updateProduct);
+
+// Nested route for product reviews
+router.use("/:id/reviews", reviewRoutes);
 
 export default router;

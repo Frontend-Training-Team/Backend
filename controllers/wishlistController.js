@@ -2,6 +2,7 @@ import { WishlistModel } from "../models/wishlistModel.js";
 import ProductModel from "../models/productModel.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { CreateAppError } from "../middleware/errorHandler.js";
+import { UserModel } from "../models/userModel.js";
 
 export const getMyWishlist = asyncHandler(async (req, res, next) => {
   const userId = req.user?._id;
@@ -41,15 +42,17 @@ export const addToWishlist = asyncHandler(async (req, res, next) => {
   }
 
   let wishlist = await WishlistModel.findOne({ user: userId });
-  let isNewWishlist = false;
+  let wasEmptyBeforeAdd = false;
 
   if (!wishlist) {
+    wasEmptyBeforeAdd = true;
     wishlist = await WishlistModel.create({
       user: userId,
       products: [productId],
     });
-    isNewWishlist = true;
   } else {
+    wasEmptyBeforeAdd = wishlist.products.length === 0;
+
     const alreadyExists = wishlist.products.some(
       (item) =>
         (item?._id ? item._id.toString() : item.toString()) ===
@@ -57,6 +60,10 @@ export const addToWishlist = asyncHandler(async (req, res, next) => {
     );
 
     if (alreadyExists) {
+      await UserModel.findByIdAndUpdate(userId, {
+        $addToSet: { wishlist: productId },
+      });
+
       await wishlist.populate("products");
       return res.status(200).json({
         success: true,
@@ -69,11 +76,15 @@ export const addToWishlist = asyncHandler(async (req, res, next) => {
     await wishlist.save();
   }
 
+  await UserModel.findByIdAndUpdate(userId, {
+    $addToSet: { wishlist: productId },
+  });
+
   await wishlist.populate("products");
 
-  return res.status(isNewWishlist ? 201 : 200).json({
+  return res.status(wasEmptyBeforeAdd ? 201 : 200).json({
     success: true,
-    message: isNewWishlist
+    message: wasEmptyBeforeAdd
       ? "Wishlist created and product added successfully"
       : "Product added to wishlist successfully",
     wishlist,
@@ -108,6 +119,10 @@ export const removeFromWishlist = asyncHandler(async (req, res, next) => {
     { new: true, runValidators: true }
   ).populate("products");
 
+  await UserModel.findByIdAndUpdate(userId, {
+    $pull: { wishlist: productId },
+  });
+
   return res.status(200).json({
     success: true,
     message: "Product removed from wishlist successfully",
@@ -116,20 +131,31 @@ export const removeFromWishlist = asyncHandler(async (req, res, next) => {
 });
 
 export const clearWishlist = asyncHandler(async (req, res, next) => {
-  const userId = req.user?._id;
+  const userId = req.user?._id || req.user?.id;
   if (!userId) {
     return next(new CreateAppError("User identifier is required", 401));
+  }
+
+  const existingWishlist = await WishlistModel.findOne({ user: userId });
+  const existingUser = await UserModel.findById(userId).select("wishlist");
+
+  const hasWishlistProducts = Array.isArray(existingWishlist?.products) && existingWishlist.products.length > 0;
+  const hasUserWishlistItems = Array.isArray(existingUser?.wishlist) && existingUser.wishlist.length > 0;
+
+  if (!existingWishlist || (!hasWishlistProducts && !hasUserWishlistItems)) {
+    return next(new CreateAppError("Wishlist not found", 404));
   }
 
   const wishlist = await WishlistModel.findOneAndUpdate(
     { user: userId },
     { $set: { products: [] } },
-    { new: true, runValidators: true }
-  ).populate("products");
+    { new: true }
+  );
 
-  if (!wishlist) {
-    return next(new CreateAppError("Wishlist not found", 404));
-  }
+  await UserModel.findByIdAndUpdate(
+    userId,
+    { $set: { wishlist: [] } }
+  );
 
   return res.status(200).json({
     success: true,
